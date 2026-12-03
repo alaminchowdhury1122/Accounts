@@ -1,101 +1,120 @@
 <!DOCTYPE html>
 <!--
-  PROJECT NOTES (written from my conversation with Claude)
+  Captain’s Mail and Drive Dashboard — v4
 
-  What I am trying to make:
-    A web page from where I can go to any of my emails or any of my drives,
-    all in one place. Emails in one column, drives in another column.
-    My accounts: university edu mail, Proton Mail, Gmail, several Google
-    Drives (one per account), Proton Drive, Mega and Terabox. I use Brave.
+  New in this version:
+    1. Eight themes (click a colour dot at the top): Aurora, Midnight, Sunset,
+       Forest, Graphite (dark) and Rose, Frost, Mint (light). Remembered.
+    2. Glass look: frosted translucent panels over soft colour glow.
+    3. Custom icon image for every row: Edit > Choose image. Pictures are
+       cropped to a square and shrunk to 96px, then saved in this browser.
+       No image = coloured letter badge, as before.
+    4. Export / Import now carries the icons too.
 
-  What I first asked for:
-    Something like a file manager, where I can see all my mails and drives
-    together, like partitions in the Linux file manager.
-
-  What Claude explained:
-    A normal web page cannot log in to Proton, Mega or Terabox and read my
-    files. So this page is a launcher: each row opens that service in a new tab.
-    For real file access on Kubuntu: rclone mounts drives as folders in Dolphin,
-    and Thunderbird can show many mail accounts in one window. RcloneView is a
-    GUI for rclone, but its RAM needs felt too much for me, so I will explore
-    that part on my own.
-
-  What I did not like in version 1:
-    It looked too normal.
-
-  What I want in this version:
-    1. Every row has Edit and Delete.
-    2. Press and drag a row to move it up or down (same for drives).
-    3. Add any link or any email, like a pinned tab in Brave or Chrome.
-    4. A more special look.
-    5. Changes are saved in this browser (localStorage), so they stay after
-       I close the page. They do not sync to other browsers or devices.
-
-  Ideas for later:
-    Export and import my list as a file, groups or folders, search box.
+  Kept from v3: search ( / ), drag to reorder (mouse, or grip on touch),
+  Undo after delete, Export / Import, safe links only.
+  Saved in this browser only (localStorage, same key, old list stays).
 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Captain’s Mail and Drive Dashboard</title>
+<script>
+  // set the saved theme before first paint (no flash)
+  (function () {
+    var ids = ["aurora","midnight","sunset","forest","graphite","rose","frost","mint"], t = null;
+    try { t = localStorage.getItem("captain-theme"); } catch (e) {}
+    if (t === "dark") t = "midnight"; else if (t === "light") t = "frost";
+    if (ids.indexOf(t) < 0) t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "frost" : "aurora";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 <style>
+  /* default = Aurora */
   :root {
-    color-scheme: light;
-    --bg: #e9edf5; --panel: #f7f9fd; --ink: #151b2e; --muted: #5f6a85;
-    --line: #c9d1e3; --accent: #2447d6; --accent-ink: #ffffff; --hover: #e2e8fa; --danger: #b3261e;
+    color-scheme: dark;
+    --bg: #0b0820; --b1: #7c3aed; --b2: #06b6d4; --b3: #ec4899;
+    --ink: #eef2ff; --muted: #a5b0d6; --accent: #67e8f9; --accent-ink: #04222a; --danger: #ff9aa8;
+    --glass: rgba(255,255,255,.07); --row: rgba(255,255,255,.06); --hover: rgba(255,255,255,.13);
+    --edge: rgba(255,255,255,.16); --field: rgba(0,0,0,.28); --blobs: .55;
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      color-scheme: dark;
-      --bg: #0a0f1d; --panel: #121a2e; --ink: #e8ecf8; --muted: #8e9ab8;
-      --line: #25304d; --accent: #ffb454; --accent-ink: #1a1203; --hover: #1b2540; --danger: #ff8a80;
-    }
+  :root[data-theme="midnight"] { --bg:#06131b; --b1:#0e7490; --b2:#b45309; --b3:#1d4ed8; --ink:#e6efe9; --muted:#8fa8b3; --accent:#e0b455; --accent-ink:#1b1303; --danger:#ff8f84; }
+  :root[data-theme="sunset"]   { --bg:#1a0b14; --b1:#f97316; --b2:#db2777; --b3:#7c3aed; --ink:#fff1e8; --muted:#d4a9a0; --accent:#fdba74; --accent-ink:#2a1304; --danger:#ff9a9a; }
+  :root[data-theme="forest"]   { --bg:#07140e; --b1:#16a34a; --b2:#0d9488; --b3:#84cc16; --ink:#e9fbee; --muted:#9bc0a8; --accent:#86efac; --accent-ink:#062312; --danger:#ff9a9a; }
+  :root[data-theme="graphite"] { --bg:#0d0d10; --b1:#52525b; --b2:#3b3b6b; --b3:#2a2a30; --ink:#f4f4f5; --muted:#a1a1aa; --accent:#e4e4e7; --accent-ink:#111113; --danger:#ff9a9a; --blobs:.7; }
+  :root[data-theme="rose"], :root[data-theme="frost"], :root[data-theme="mint"] {
+    color-scheme: light; --glass: rgba(255,255,255,.52); --row: rgba(255,255,255,.55); --hover: rgba(255,255,255,.9);
+    --edge: rgba(255,255,255,.85); --field: rgba(255,255,255,.7); --accent-ink: #ffffff; --danger: #b3261e; --blobs: .6;
   }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #0a0f1d; --panel: #121a2e; --ink: #e8ecf8; --muted: #8e9ab8;
-    --line: #25304d; --accent: #ffb454; --accent-ink: #1a1203; --hover: #1b2540; --danger: #ff8a80;
-  }
-  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  :root[data-theme="rose"]  { --bg:#fdf0f5; --b1:#fb7185; --b2:#c084fc; --b3:#fdba74; --ink:#3b0a1f; --muted:#8a4a65; --accent:#be185d; }
+  :root[data-theme="frost"] { --bg:#e8f2fb; --b1:#60a5fa; --b2:#67e8f9; --b3:#a5b4fc; --ink:#0b2540; --muted:#4c6a88; --accent:#1d4ed8; }
+  :root[data-theme="mint"]  { --bg:#eafbf2; --b1:#34d399; --b2:#a3e635; --b3:#67e8f9; --ink:#0a2e22; --muted:#43705f; --accent:#047857; }
+
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+    margin: 0; min-height: 100%; color: var(--ink); background: var(--bg);
     font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
-    padding: 32px 16px 48px;
+    padding: 28px 16px 56px;
   }
-  header { max-width: 980px; margin: 0 auto 28px; }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--blobs);
+    background:
+      radial-gradient(520px 420px at 12% 8%, var(--b1), transparent 70%),
+      radial-gradient(560px 460px at 92% 22%, var(--b2), transparent 70%),
+      radial-gradient(620px 480px at 55% 105%, var(--b3), transparent 70%);
+  }
+  header { max-width: 1000px; margin: 0 auto 22px; }
   h1 {
-    margin: 0; font-family: "Iowan Old Style", Georgia, "Times New Roman", serif;
-    font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05;
+    margin: 0; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: clamp(2.1rem, 7vw, 3.6rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.02;
   }
-  header p { margin: 10px 0 0; color: var(--muted); max-width: 52ch; }
-  .grid { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
-  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 16px 16px; }
+  .when { color: var(--muted); margin: 8px 0 0; font-size: 0.95rem; }
+  .horizon { height: 2px; margin: 18px 0 16px; border: 0; background: linear-gradient(90deg, var(--accent), var(--edge) 45%, transparent); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .search {
+    flex: 1 1 220px; font: inherit; padding: 10px 14px; border-radius: 999px;
+    border: 1px solid var(--edge); background: var(--glass); color: var(--ink);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  .search::placeholder { color: var(--muted); }
+  .themes { display: flex; gap: 7px; align-items: center; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--edge); background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .sw { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); cursor: pointer; }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  .grid { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  section {
+    background: var(--glass); border: 1px solid var(--edge); border-radius: 22px; padding: 18px 14px 14px;
+    -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+    box-shadow: 0 10px 40px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.18);
+  }
   section h2 {
-    margin: 0 0 14px 6px; font-family: "Iowan Old Style", Georgia, serif;
-    font-size: 1.5rem; font-weight: 700; display: flex; align-items: baseline; gap: 10px;
+    margin: 0 0 14px 6px; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: 1.55rem; font-weight: 700; display: flex; align-items: baseline; gap: 10px;
   }
   section h2 span { font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
   .row {
-    position: relative; display: flex; align-items: center; gap: 12px;
-    padding: 10px 10px 10px 12px; margin-bottom: 8px;
-    border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
-    cursor: grab;
+    position: relative; display: flex; align-items: center; gap: 10px;
+    padding: 9px 8px 9px 6px; margin-bottom: 8px;
+    border: 1px solid var(--edge); border-radius: 14px; background: var(--row);
+    cursor: grab; user-select: none; -webkit-user-select: none;
   }
-  .row:hover, .row:focus-within { background: var(--hover); }
-  .row.dragging { opacity: 0.35; }
+  .row:hover, .row:focus-within { background: var(--hover); border-color: var(--accent); }
+  .row.dragging { opacity: 0.45; cursor: grabbing; }
   .row.over-top { box-shadow: 0 -3px 0 0 var(--accent); }
   .row.over-bottom { box-shadow: 0 3px 0 0 var(--accent); }
+  .grip { flex: none; width: 22px; text-align: center; color: var(--muted); letter-spacing: -2px; touch-action: none; cursor: grab; padding: 8px 0; }
   .badge {
-    flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
-    color: #fff; font-weight: 700; font-size: 1.05rem; text-shadow: 0 1px 1px rgba(0,0,0,.25);
+    flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; overflow: hidden;
+    color: #fff; font-weight: 700; font-size: 1.05rem; text-shadow: 0 1px 1px rgba(0,0,0,.3);
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
   }
-  .main { flex: 1; min-width: 0; color: inherit; text-decoration: none; display: block; }
+  .badge img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .main { flex: 1; min-width: 0; color: inherit; text-decoration: none; display: block; user-select: none; -webkit-user-select: none; }
   .main b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .main small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .main:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
@@ -103,37 +122,60 @@
   .row:hover .acts, .row:focus-within .acts { opacity: 1; }
   @media (hover: none) { .acts { opacity: 1; } }
   button {
-    font: inherit; font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; cursor: pointer;
-    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 0.85rem; padding: 6px 11px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--edge); background: var(--glass); color: var(--ink);
   }
   button:hover { border-color: var(--accent); }
   button.danger { color: var(--danger); }
   button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .bar > button { border-radius: 999px; padding: 9px 14px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   .add { width: 100%; margin-top: 4px; padding: 10px; border-style: dashed; color: var(--muted); }
-  .form { border: 1px solid var(--accent); border-radius: 12px; padding: 12px; margin-bottom: 8px; display: grid; gap: 8px; }
+  .form { border: 1px solid var(--accent); border-radius: 14px; padding: 12px; margin-bottom: 8px; display: grid; gap: 8px; background: var(--row); }
   .form label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
-  .form input {
-    font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
-    background: var(--bg); color: var(--ink); width: 100%;
+  .form input[type="text"], .form input:not([type]) {
+    font: inherit; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--edge);
+    background: var(--field); color: var(--ink); width: 100%;
   }
+  .iconrow { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+  .iconrow .badge { width: 44px; height: 44px; }
+  .form .err { color: var(--danger); font-size: 0.8rem; min-height: 1em; }
   .form .btns { display: flex; gap: 8px; justify-content: flex-end; }
   .empty { color: var(--muted); padding: 10px 6px; }
-  footer { max-width: 980px; margin: 22px auto 0; color: var(--muted); font-size: 0.85rem; }
+  footer { max-width: 1000px; margin: 22px auto 0; color: var(--muted); font-size: 0.85rem; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px;
+    background: var(--ink); color: var(--bg); box-shadow: 0 8px 28px rgba(0,0,0,.35); z-index: 20; max-width: 92vw;
+  }
+  .toast button { background: transparent; color: inherit; border-color: currentColor; }
+  .toast[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .acts { transition: none; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Captain’s Dashboard</h1>
-  <p>Every mail and every drive, one tap away. Drag a row to reorder it, or add any link like a pinned tab.</p>
+  <div>
+    <h1 id="hello">Captain’s Dashboard</h1>
+    <p class="when" id="when"></p>
+  </div>
+  <hr class="horizon">
+  <div class="bar">
+    <input class="search" id="q" type="search" placeholder="Search mails and drives ( / )" aria-label="Search">
+    <div class="themes" id="themes" role="group" aria-label="Theme"></div>
+    <button id="export">Export</button>
+    <button id="import">Import</button>
+    <input type="file" id="file" accept="application/json,.json" hidden>
+  </div>
 </header>
 <main class="grid">
   <section><h2>Email <span id="n-emails"></span></h2><div id="emails"></div></section>
   <section><h2>Drive <span id="n-drives"></span></h2><div id="drives"></div></section>
 </main>
-<footer>Changes are saved in this browser only.</footer>
+<footer>Saved in this browser only. Use Export to keep a backup or move your list.</footer>
+<div class="toast" id="toast" hidden role="status"><span id="toast-msg"></span><button id="toast-btn"></button></div>
 
 <script>
-  var KEY = "captain-dashboard-v2";
+  var KEY = "captain-dashboard-v2", TKEY = "captain-theme";
   var defaults = {
     emails: [
       { id: "e1", name: "Edu Mail", note: "University", url: "https://mail.google.com/" },
@@ -148,19 +190,45 @@
       { id: "d5", name: "Terabox", note: "Cloud storage", url: "https://www.terabox.com/" }
     ]
   };
+  var THEMES = [
+    ["aurora", "Aurora", "#7c3aed", "#06b6d4"], ["midnight", "Midnight", "#0e7490", "#e0b455"],
+    ["sunset", "Sunset", "#f97316", "#db2777"], ["forest", "Forest", "#16a34a", "#84cc16"],
+    ["graphite", "Graphite", "#3f3f46", "#d4d4d8"], ["rose", "Rose", "#fb7185", "#c084fc"],
+    ["frost", "Frost", "#60a5fa", "#67e8f9"], ["mint", "Mint", "#34d399", "#a3e635"]
+  ];
   var state = load();
-  var editing = null;      // { list, id } ; id null means adding
-  var confirming = null;   // id of row waiting for a second click on Delete
-  var drag = null;         // { list, id }
+  var editing = null;     // { list, id } ; id null means adding
+  var filter = "";
+  var suppressClick = false;
+  var toastTimer = null, undoFn = null;
 
+  function validImg(s) { return typeof s === "string" && s.length < 80000 && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s); }
+  function clean(s) {
+    if (!s || !Array.isArray(s.emails) || !Array.isArray(s.drives)) return null;
+    var out = { emails: [], drives: [] };
+    ["emails", "drives"].forEach(function (k) {
+      s[k].forEach(function (x) {
+        if (!x || typeof x.url !== "string") return;
+        var url = normalize(x.url);
+        if (!url) return;
+        var it = { id: typeof x.id === "string" ? x.id : newId(), name: String(x.name || x.url).slice(0, 80), note: String(x.note || "").slice(0, 120), url: url };
+        if (validImg(x.img)) it.img = x.img;
+        out[k].push(it);
+      });
+    });
+    return out;
+  }
   function load() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { var s = JSON.parse(raw); if (s && s.emails && s.drives) return s; }
+      if (raw) { var s = clean(JSON.parse(raw)); if (s) return s; }
     } catch (e) {}
     return JSON.parse(JSON.stringify(defaults));
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast("Could not save: browser storage is full. Try smaller images."); }
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -173,96 +241,271 @@
     v = (v || "").trim();
     if (!v) return "";
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "mailto:" + v;
+    if (/^(javascript|data|vbscript|file):/i.test(v)) return "";
     if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
     return v;
   }
   function newId() { return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function find(list, id) { return state[list].findIndex(function (x) { return x.id === id; }); }
 
+  /* ---------- picture -> 96px square data URL ---------- */
+  function toIcon(file, cb) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var S = 96, c = document.createElement("canvas"); c.width = c.height = S;
+        var w = im.naturalWidth || S, h = im.naturalHeight || S, m = Math.min(w, h);
+        c.getContext("2d").drawImage(im, (w - m) / 2, (h - m) / 2, m, m, 0, 0, S, S);
+        var out = ""; try { out = c.toDataURL("image/webp", 0.9); } catch (e) {}
+        if (out.indexOf("data:image/webp") !== 0) out = c.toDataURL("image/png");
+        cb(out);
+      };
+      im.onerror = function () { cb(null); };
+      im.src = rd.result;
+    };
+    rd.onerror = function () { cb(null); };
+    rd.readAsDataURL(file);
+  }
+
+  /* ---------- toast + undo ---------- */
+  function toast(msg, label, fn) {
+    var t = document.getElementById("toast"), b = document.getElementById("toast-btn");
+    document.getElementById("toast-msg").textContent = msg;
+    undoFn = fn || null;
+    b.textContent = label || ""; b.style.display = label ? "" : "none";
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; undoFn = null; }, 6000);
+  }
+  document.getElementById("toast-btn").onclick = function () {
+    if (undoFn) undoFn();
+    undoFn = null; document.getElementById("toast").hidden = true;
+  };
+
+  /* ---------- badge (image or letter) ---------- */
+  function fillBadge(bd, name, img) {
+    bd.innerHTML = ""; bd.style.background = ""; bd.style.color = "";
+    if (img) { var i = el("img"); i.src = img; i.alt = ""; i.draggable = false; bd.appendChild(i); return; }
+    bd.textContent = (name || "?").charAt(0).toUpperCase();
+    var h = hue(name || "");
+    bd.style.background = "linear-gradient(145deg, hsl(" + h + " 60% 48%), hsl(" + ((h + 40) % 360) + " 60% 34%))";
+  }
+
+  /* ---------- form ---------- */
   function form(list, item) {
-    var f = el("div", "form");
+    var f = el("div", "form"), img = (item && item.img) || "";
     function field(label, value, ph) {
-      var l = el("label", null, label), i = el("input"); i.value = value || ""; i.placeholder = ph || "";
+      var l = el("label", null, label), i = el("input"); i.type = "text"; i.value = value || ""; i.placeholder = ph || "";
       l.appendChild(i); f.appendChild(l); return i;
     }
     var n = field("Name", item && item.name, "Work Gmail");
-    var u = field("Link or email address", item && item.url, "mail.google.com or name@example.com");
+    var u = field("Link or email address", item && item.url && item.url.replace(/^mailto:/, ""), "mail.google.com or name@example.com");
     var t = field("Note (optional)", item && item.note, "Used for clients");
+
+    var ic = el("div", "iconrow"), pv = el("div", "badge"), pick = el("button", null, "Choose image"), rm = el("button", null, "Remove");
+    var fi = el("input"); fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
+    var err = el("div", "err");
+    function paint() { fillBadge(pv, n.value || u.value, img); rm.style.display = img ? "" : "none"; }
+    n.addEventListener("input", function () { if (!img) paint(); });
+    pick.onclick = function () { fi.value = ""; fi.click(); };
+    rm.onclick = function () { img = ""; paint(); };
+    fi.onchange = function () {
+      var file = fi.files && fi.files[0]; if (!file) return;
+      toIcon(file, function (d) { if (d) { img = d; err.textContent = ""; paint(); } else err.textContent = "Could not read that image."; });
+    };
+    ic.appendChild(el("span", null, "Icon")); ic.appendChild(pv); ic.appendChild(pick); ic.appendChild(rm); ic.appendChild(fi);
+    f.appendChild(ic); paint();
+
     var b = el("div", "btns");
     var c = el("button", null, "Cancel"), s = el("button", "primary", "Save");
-    c.onclick = function () { editing = null; render(); };
-    s.onclick = function () {
-      var url = normalize(u.value), name = n.value.trim() || u.value.trim();
-      if (!url) { u.focus(); return; }
-      if (item) { item.name = name; item.url = url; item.note = t.value.trim(); }
-      else state[list].push({ id: newId(), name: name, url: url, note: t.value.trim() });
+    function cancel() { editing = null; render(); }
+    function submit() {
+      var url = normalize(u.value);
+      if (!url) { err.textContent = "Enter a valid link or email address."; u.focus(); return; }
+      var name = n.value.trim() || u.value.trim();
+      if (item) {
+        item.name = name; item.url = url; item.note = t.value.trim();
+        if (img) item.img = img; else delete item.img;
+      } else {
+        var it = { id: newId(), name: name, url: url, note: t.value.trim() };
+        if (img) it.img = img;
+        state[list].push(it);
+      }
       editing = null; save(); render();
-    };
+    }
+    c.onclick = cancel; s.onclick = submit;
+    f.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); submit(); }
+      else if (e.key === "Escape") cancel();
+    });
+    f.appendChild(err);
     b.appendChild(c); b.appendChild(s); f.appendChild(b);
     setTimeout(function () { n.focus(); }, 0);
     return f;
   }
 
+  /* ---------- row + drag ---------- */
   function row(list, item) {
-    var r = el("div", "row"); r.draggable = true; r.dataset.id = item.id;
-    var bd = el("div", "badge", (item.name || "?").charAt(0).toUpperCase());
-    bd.style.background = "hsl(" + hue(item.name || "") + " 55% 42%)";
+    var r = el("div", "row"); r.dataset.id = item.id;
+    var grip = el("div", "grip", "⋮⋮"); grip.title = "Drag to reorder";
+    var bd = el("div", "badge"); fillBadge(bd, item.name, item.img);
     var a = el("a", "main"); a.href = item.url; a.target = "_blank"; a.rel = "noopener"; a.draggable = false;
-    a.appendChild(el("b", null, item.name)); a.appendChild(el("small", null, item.note || item.url.replace(/^https?:\/\//, "")));
+    a.appendChild(el("b", null, item.name));
+    a.appendChild(el("small", null, item.note || item.url.replace(/^https?:\/\//, "").replace(/^mailto:/, "")));
+    a.addEventListener("click", function (e) { if (suppressClick) e.preventDefault(); });
     var acts = el("div", "acts");
     var ed = el("button", null, "Edit");
-    ed.onclick = function () { editing = { list: list, id: item.id }; confirming = null; render(); };
-    var del = el("button", "danger", confirming === item.id ? "Delete?" : "Delete");
+    ed.onclick = function () { editing = { list: list, id: item.id }; render(); };
+    var del = el("button", "danger", "Delete");
     del.onclick = function () {
-      if (confirming === item.id) {
-        state[list] = state[list].filter(function (x) { return x.id !== item.id; });
-        confirming = null; save();
-      } else confirming = item.id;
-      render();
+      var idx = find(list, item.id); if (idx < 0) return;
+      var removed = state[list].splice(idx, 1)[0];
+      save(); render();
+      toast("Deleted “" + removed.name + "”", "Undo", function () {
+        state[list].splice(Math.min(idx, state[list].length), 0, removed); save(); render();
+      });
     };
     acts.appendChild(ed); acts.appendChild(del);
-    r.appendChild(bd); r.appendChild(a); r.appendChild(acts);
+    r.appendChild(grip); r.appendChild(bd); r.appendChild(a); r.appendChild(acts);
 
-    r.addEventListener("dragstart", function (e) {
-      drag = { list: list, id: item.id }; r.classList.add("dragging");
-      try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", item.id); } catch (x) {}
-    });
-    r.addEventListener("dragend", function () { drag = null; render(); });
-    r.addEventListener("dragover", function (e) {
-      if (!drag || drag.list !== list) return;
-      e.preventDefault();
-      var box = r.getBoundingClientRect(), after = e.clientY > box.top + box.height / 2;
-      r.classList.toggle("over-top", !after); r.classList.toggle("over-bottom", after);
-    });
-    r.addEventListener("dragleave", function () { r.classList.remove("over-top", "over-bottom"); });
-    r.addEventListener("drop", function (e) {
-      if (!drag || drag.list !== list) return;
-      e.preventDefault();
-      var box = r.getBoundingClientRect(), after = e.clientY > box.top + box.height / 2;
-      var arr = state[list], from = arr.findIndex(function (x) { return x.id === drag.id; });
-      var moved = arr.splice(from, 1)[0];
-      var to = arr.findIndex(function (x) { return x.id === item.id; });
-      arr.splice(after ? to + 1 : to, 0, moved);
-      drag = null; save(); render();
+    r.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || e.target.closest("button")) return;
+      if (e.pointerType !== "mouse" && !e.target.closest(".grip")) return;   // touch: grip only, so scrolling still works
+      var sx = e.clientX, sy = e.clientY, started = false, rows = [], target = null, after = false;
+      function mark() {
+        rows.forEach(function (x) { x.classList.remove("over-top", "over-bottom"); });
+        if (target) target.classList.add(after ? "over-bottom" : "over-top");
+      }
+      function move(ev) {
+        if (!started) {
+          if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 6) return;
+          started = true; r.classList.add("dragging");
+          rows = [].slice.call(r.parentNode.querySelectorAll(".row")).filter(function (x) { return x !== r; });
+        }
+        ev.preventDefault();
+        target = null;
+        if (!rows.length) return;
+        var first = rows[0].getBoundingClientRect(), last = rows[rows.length - 1].getBoundingClientRect();
+        if (ev.clientY < first.top) { target = rows[0]; after = false; }
+        else if (ev.clientY > last.bottom) { target = rows[rows.length - 1]; after = true; }
+        else rows.forEach(function (x) {
+          var b = x.getBoundingClientRect();
+          if (ev.clientY >= b.top && ev.clientY <= b.bottom + 8) { target = x; after = ev.clientY > b.top + b.height / 2; }
+        });
+        mark();
+      }
+      function up() {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+        if (!started) return;
+        suppressClick = true; setTimeout(function () { suppressClick = false; }, 0);
+        if (target && target.dataset.id !== item.id) {
+          var arr = state[list], from = find(list, item.id), moved = arr.splice(from, 1)[0];
+          var to = find(list, target.dataset.id);
+          arr.splice(after ? to + 1 : to, 0, moved); save();
+        }
+        render();
+      }
+      document.addEventListener("pointermove", move, { passive: false });
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
     });
     return r;
   }
 
+  /* ---------- render ---------- */
+  function matches(item) {
+    if (!filter) return true;
+    return (item.name + " " + item.note + " " + item.url).toLowerCase().indexOf(filter) >= 0;
+  }
   function renderList(list) {
     var box = document.getElementById(list); box.innerHTML = "";
+    var shown = 0;
     state[list].forEach(function (item) {
-      if (editing && editing.list === list && editing.id === item.id) box.appendChild(form(list, item));
-      else box.appendChild(row(list, item));
+      if (editing && editing.list === list && editing.id === item.id) { box.appendChild(form(list, item)); shown++; }
+      else if (matches(item)) { box.appendChild(row(list, item)); shown++; }
     });
     if (editing && editing.list === list && editing.id === null) box.appendChild(form(list, null));
     else {
-      if (!state[list].length) box.appendChild(el("div", "empty", "Nothing here yet."));
+      if (!shown) box.appendChild(el("div", "empty", filter ? "No match here." : "Nothing here yet. Add your first link below."));
       var add = el("button", "add", list === "emails" ? "+ Add email or link" : "+ Add drive or link");
-      add.onclick = function () { editing = { list: list, id: null }; confirming = null; render(); };
+      add.onclick = function () { editing = { list: list, id: null }; render(); };
       box.appendChild(add);
     }
-    document.getElementById("n-" + list).textContent = state[list].length;
+    document.getElementById("n-" + list).textContent = filter ? shown + " of " + state[list].length : state[list].length;
   }
   function render() { renderList("emails"); renderList("drives"); }
+
+  /* ---------- header: greeting, clock ---------- */
+  function tick() {
+    var d = new Date(), h = d.getHours();
+    var g = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night";
+    document.getElementById("hello").textContent = g + ", Captain";
+    document.getElementById("when").textContent =
+      d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) + ", " +
+      d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  }
+  tick(); setInterval(tick, 30000);
+
+  /* ---------- themes ---------- */
+  var tbox = document.getElementById("themes");
+  function setTheme(id, persist) {
+    document.documentElement.setAttribute("data-theme", id);
+    if (persist) { try { localStorage.setItem(TKEY, id); } catch (e) {} }
+    [].forEach.call(tbox.children, function (b) { b.setAttribute("aria-pressed", b.dataset.id === id ? "true" : "false"); });
+  }
+  THEMES.forEach(function (t) {
+    var b = el("button", "sw"); b.type = "button"; b.dataset.id = t[0]; b.title = t[1]; b.setAttribute("aria-label", t[1] + " theme");
+    b.style.background = "linear-gradient(135deg," + t[2] + "," + t[3] + ")";
+    b.onclick = function () { setTheme(t[0], true); };
+    tbox.appendChild(b);
+  });
+  setTheme(document.documentElement.getAttribute("data-theme"), false);
+
+  /* ---------- search ---------- */
+  var q = document.getElementById("q");
+  q.addEventListener("input", function () { filter = q.value.trim().toLowerCase(); render(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      var first = document.querySelector(".row .main");
+      if (first) window.open(first.href, "_blank", "noopener");
+    } else if (e.key === "Escape") { q.value = ""; filter = ""; render(); q.blur(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target.tagName || "").toLowerCase();
+    if (e.key === "/" && tag !== "input" && tag !== "textarea") { e.preventDefault(); q.focus(); }
+  });
+
+  /* ---------- export / import ---------- */
+  document.getElementById("export").onclick = function () {
+    try {
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "captain-dashboard-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      toast("List exported (with icons).");
+    } catch (e) { toast("Export failed."); }
+  };
+  var file = document.getElementById("file");
+  document.getElementById("import").onclick = function () { file.value = ""; file.click(); };
+  file.onchange = function () {
+    var f = file.files && file.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var s = null;
+      try { s = clean(JSON.parse(rd.result)); } catch (e) {}
+      if (!s) { toast("Import failed: not a Captain dashboard file."); return; }
+      var before = state;
+      state = s; editing = null; save(); render();
+      toast("Imported " + (s.emails.length + s.drives.length) + " items.", "Undo", function () { state = before; save(); render(); });
+    };
+    rd.readAsText(f);
+  };
+
   render();
 </script>
 </body>
