@@ -1,27 +1,10 @@
 <!DOCTYPE html>
-<!--
-  Captain’s Mail and Drive Dashboard — v4
-
-  New in this version:
-    1. Eight themes (click a colour dot at the top): Aurora, Midnight, Sunset,
-       Forest, Graphite (dark) and Rose, Frost, Mint (light). Remembered.
-    2. Glass look: frosted translucent panels over soft colour glow.
-    3. Custom icon image for every row: Edit > Choose image. Pictures are
-       cropped to a square and shrunk to 96px, then saved in this browser.
-       No image = coloured letter badge, as before.
-    4. Export / Import now carries the icons too.
-
-  Kept from v3: search ( / ), drag to reorder (mouse, or grip on touch),
-  Undo after delete, Export / Import, safe links only.
-  Saved in this browser only (localStorage, same key, old list stays).
--->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Captain’s Mail and Drive Dashboard</title>
 <script>
-  // set the saved theme before first paint (no flash)
   (function () {
     var ids = ["aurora","midnight","sunset","forest","graphite","rose","frost","mint"], t = null;
     try { t = localStorage.getItem("captain-theme"); } catch (e) {}
@@ -31,7 +14,6 @@
   })();
 </script>
 <style>
-  /* default = Aurora */
   :root {
     color-scheme: dark;
     --bg: #0b0820; --b1: #7c3aed; --b2: #06b6d4; --b3: #ec4899;
@@ -56,11 +38,7 @@
 
   html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100%; color: var(--ink); background: var(--bg);
-    font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
-    padding: 28px 16px 56px;
-  }
+  body { margin: 0; min-height: 100%; color: var(--ink); background: var(--bg); font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif; padding: 28px 16px 56px; }
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--blobs);
     background:
@@ -69,50 +47,36 @@
       radial-gradient(620px 480px at 55% 105%, var(--b3), transparent 70%);
   }
   header { max-width: 1000px; margin: 0 auto 22px; }
-  h1 {
-    margin: 0; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-    font-size: clamp(2.1rem, 7vw, 3.6rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.02;
-  }
+  h1 { margin: 0; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: clamp(2.1rem, 7vw, 3.6rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.02; }
   .when { color: var(--muted); margin: 8px 0 0; font-size: 0.95rem; }
   .horizon { height: 2px; margin: 18px 0 16px; border: 0; background: linear-gradient(90deg, var(--accent), var(--edge) 45%, transparent); }
   .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .search {
-    flex: 1 1 220px; font: inherit; padding: 10px 14px; border-radius: 999px;
-    border: 1px solid var(--edge); background: var(--glass); color: var(--ink);
-    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  }
+  .search { flex: 1 1 220px; font: inherit; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   .search::placeholder { color: var(--muted); }
-  .themes { display: flex; gap: 7px; align-items: center; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--edge); background: var(--glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  .sw { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); cursor: pointer; }
+  .themewrap { position: relative; }
+  .themewrap > button { border-radius: 999px; padding: 9px 14px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .themes {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;
+    display: flex; align-items: flex-end; gap: 10px; padding: 40px 16px 10px;
+    border-radius: 22px; border: 1px solid var(--edge); background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+    box-shadow: 0 14px 40px rgba(0,0,0,.35);
+  }
+  .themes[hidden] { display: none; }
+  .sw { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.65); cursor: pointer; transform-origin: bottom center; transition: transform .08s ease-out; }
   .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
   .grid { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
   @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
-  section {
-    background: var(--glass); border: 1px solid var(--edge); border-radius: 22px; padding: 18px 14px 14px;
-    -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
-    box-shadow: 0 10px 40px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.18);
-  }
-  section h2 {
-    margin: 0 0 14px 6px; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-    font-size: 1.55rem; font-weight: 700; display: flex; align-items: baseline; gap: 10px;
-  }
+  section { background: var(--glass); border: 1px solid var(--edge); border-radius: 22px; padding: 18px 14px 14px; -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); box-shadow: 0 10px 40px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.18); }
+  section h2 { margin: 0 0 14px 6px; font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif; font-size: 1.55rem; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
   section h2 span { font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
-  .row {
-    position: relative; display: flex; align-items: center; gap: 10px;
-    padding: 9px 8px 9px 6px; margin-bottom: 8px;
-    border: 1px solid var(--edge); border-radius: 14px; background: var(--row);
-    cursor: grab; user-select: none; -webkit-user-select: none;
-  }
+  .row { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 8px 9px 6px; margin-bottom: 8px; border: 1px solid var(--edge); border-radius: 14px; background: var(--row); cursor: grab; user-select: none; -webkit-user-select: none; }
   .row:hover, .row:focus-within { background: var(--hover); border-color: var(--accent); }
   .row.dragging { opacity: 0.45; cursor: grabbing; }
   .row.over-top { box-shadow: 0 -3px 0 0 var(--accent); }
   .row.over-bottom { box-shadow: 0 3px 0 0 var(--accent); }
   .grip { flex: none; width: 22px; text-align: center; color: var(--muted); letter-spacing: -2px; touch-action: none; cursor: grab; padding: 8px 0; }
-  .badge {
-    flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; overflow: hidden;
-    color: #fff; font-weight: 700; font-size: 1.05rem; text-shadow: 0 1px 1px rgba(0,0,0,.3);
-    box-shadow: 0 2px 8px rgba(0,0,0,.2);
-  }
+  .badge { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; overflow: hidden; color: #fff; font-weight: 700; font-size: 1.05rem; text-shadow: 0 1px 1px rgba(0,0,0,.3); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
   .badge img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
   .main { flex: 1; min-width: 0; color: inherit; text-decoration: none; display: block; user-select: none; -webkit-user-select: none; }
   .main b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -121,10 +85,7 @@
   .acts { flex: none; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
   .row:hover .acts, .row:focus-within .acts { opacity: 1; }
   @media (hover: none) { .acts { opacity: 1; } }
-  button {
-    font: inherit; font-size: 0.85rem; padding: 6px 11px; border-radius: 9px; cursor: pointer;
-    border: 1px solid var(--edge); background: var(--glass); color: var(--ink);
-  }
+  button { font: inherit; font-size: 0.85rem; padding: 6px 11px; border-radius: 9px; cursor: pointer; border: 1px solid var(--edge); background: var(--glass); color: var(--ink); }
   button:hover { border-color: var(--accent); }
   button.danger { color: var(--danger); }
   button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
@@ -132,24 +93,17 @@
   .add { width: 100%; margin-top: 4px; padding: 10px; border-style: dashed; color: var(--muted); }
   .form { border: 1px solid var(--accent); border-radius: 14px; padding: 12px; margin-bottom: 8px; display: grid; gap: 8px; background: var(--row); }
   .form label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
-  .form input[type="text"], .form input:not([type]) {
-    font: inherit; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--edge);
-    background: var(--field); color: var(--ink); width: 100%;
-  }
+  .form input[type="text"], .form input:not([type]) { font: inherit; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--edge); background: var(--field); color: var(--ink); width: 100%; }
   .iconrow { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
   .iconrow .badge { width: 44px; height: 44px; }
   .form .err { color: var(--danger); font-size: 0.8rem; min-height: 1em; }
   .form .btns { display: flex; gap: 8px; justify-content: flex-end; }
   .empty { color: var(--muted); padding: 10px 6px; }
   footer { max-width: 1000px; margin: 22px auto 0; color: var(--muted); font-size: 0.85rem; }
-  .toast {
-    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-    display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px;
-    background: var(--ink); color: var(--bg); box-shadow: 0 8px 28px rgba(0,0,0,.35); z-index: 20; max-width: 92vw;
-  }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 28px rgba(0,0,0,.35); z-index: 40; max-width: 92vw; }
   .toast button { background: transparent; color: inherit; border-color: currentColor; }
   .toast[hidden] { display: none; }
-  @media (prefers-reduced-motion: reduce) { .acts { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .acts, .sw { transition: none; } }
 </style>
 </head>
 <body>
@@ -161,7 +115,10 @@
   <hr class="horizon">
   <div class="bar">
     <input class="search" id="q" type="search" placeholder="Search mails and drives ( / )" aria-label="Search">
-    <div class="themes" id="themes" role="group" aria-label="Theme"></div>
+    <div class="themewrap">
+      <button id="themebtn" aria-haspopup="true" aria-expanded="false">🎨 Theme</button>
+      <div class="themes" id="themes" role="group" aria-label="Theme" hidden></div>
+    </div>
     <button id="export">Export</button>
     <button id="import">Import</button>
     <input type="file" id="file" accept="application/json,.json" hidden>
@@ -196,11 +153,7 @@
     ["graphite", "Graphite", "#3f3f46", "#d4d4d8"], ["rose", "Rose", "#fb7185", "#c084fc"],
     ["frost", "Frost", "#60a5fa", "#67e8f9"], ["mint", "Mint", "#34d399", "#a3e635"]
   ];
-  var state = load();
-  var editing = null;     // { list, id } ; id null means adding
-  var filter = "";
-  var suppressClick = false;
-  var toastTimer = null, undoFn = null;
+  var state = load(), editing = null, filter = "", suppressClick = false, toastTimer = null, undoFn = null;
 
   function validImg(s) { return typeof s === "string" && s.length < 80000 && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s); }
   function clean(s) {
@@ -209,8 +162,7 @@
     ["emails", "drives"].forEach(function (k) {
       s[k].forEach(function (x) {
         if (!x || typeof x.url !== "string") return;
-        var url = normalize(x.url);
-        if (!url) return;
+        var url = normalize(x.url); if (!url) return;
         var it = { id: typeof x.id === "string" ? x.id : newId(), name: String(x.name || x.url).slice(0, 80), note: String(x.note || "").slice(0, 120), url: url };
         if (validImg(x.img)) it.img = x.img;
         out[k].push(it);
@@ -219,27 +171,17 @@
     return out;
   }
   function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) { var s = clean(JSON.parse(raw)); if (s) return s; }
-    } catch (e) {}
+    try { var raw = localStorage.getItem(KEY); if (raw) { var s = clean(JSON.parse(raw)); if (s) return s; } } catch (e) {}
     return JSON.parse(JSON.stringify(defaults));
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch (e) { toast("Could not save: browser storage is full. Try smaller images."); }
+    catch (e) { toast("Could not save: browser storage is full or blocked."); }
   }
-
-  function el(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
-  }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function normalize(v) {
-    v = (v || "").trim();
-    if (!v) return "";
+    v = (v || "").trim(); if (!v) return "";
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "mailto:" + v;
     if (/^(javascript|data|vbscript|file):/i.test(v)) return "";
     if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
@@ -248,7 +190,6 @@
   function newId() { return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function find(list, id) { return state[list].findIndex(function (x) { return x.id === id; }); }
 
-  /* ---------- picture -> 96px square data URL ---------- */
   function toIcon(file, cb) {
     var rd = new FileReader();
     rd.onload = function () {
@@ -268,22 +209,17 @@
     rd.readAsDataURL(file);
   }
 
-  /* ---------- toast + undo ---------- */
   function toast(msg, label, fn) {
     var t = document.getElementById("toast"), b = document.getElementById("toast-btn");
     document.getElementById("toast-msg").textContent = msg;
-    undoFn = fn || null;
-    b.textContent = label || ""; b.style.display = label ? "" : "none";
-    t.hidden = false;
-    clearTimeout(toastTimer);
+    undoFn = fn || null; b.textContent = label || ""; b.style.display = label ? "" : "none";
+    t.hidden = false; clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.hidden = true; undoFn = null; }, 6000);
   }
   document.getElementById("toast-btn").onclick = function () {
-    if (undoFn) undoFn();
-    undoFn = null; document.getElementById("toast").hidden = true;
+    if (undoFn) undoFn(); undoFn = null; document.getElementById("toast").hidden = true;
   };
 
-  /* ---------- badge (image or letter) ---------- */
   function fillBadge(bd, name, img) {
     bd.innerHTML = ""; bd.style.background = ""; bd.style.color = "";
     if (img) { var i = el("img"); i.src = img; i.alt = ""; i.draggable = false; bd.appendChild(i); return; }
@@ -292,7 +228,6 @@
     bd.style.background = "linear-gradient(145deg, hsl(" + h + " 60% 48%), hsl(" + ((h + 40) % 360) + " 60% 34%))";
   }
 
-  /* ---------- form ---------- */
   function form(list, item) {
     var f = el("div", "form"), img = (item && item.img) || "";
     function field(label, value, ph) {
@@ -302,7 +237,6 @@
     var n = field("Name", item && item.name, "Work Gmail");
     var u = field("Link or email address", item && item.url && item.url.replace(/^mailto:/, ""), "mail.google.com or name@example.com");
     var t = field("Note (optional)", item && item.note, "Used for clients");
-
     var ic = el("div", "iconrow"), pv = el("div", "badge"), pick = el("button", null, "Choose image"), rm = el("button", null, "Remove");
     var fi = el("input"); fi.type = "file"; fi.accept = "image/*"; fi.hidden = true;
     var err = el("div", "err");
@@ -316,22 +250,14 @@
     };
     ic.appendChild(el("span", null, "Icon")); ic.appendChild(pv); ic.appendChild(pick); ic.appendChild(rm); ic.appendChild(fi);
     f.appendChild(ic); paint();
-
-    var b = el("div", "btns");
-    var c = el("button", null, "Cancel"), s = el("button", "primary", "Save");
+    var b = el("div", "btns"), c = el("button", null, "Cancel"), s = el("button", "primary", "Save");
     function cancel() { editing = null; render(); }
     function submit() {
       var url = normalize(u.value);
       if (!url) { err.textContent = "Enter a valid link or email address."; u.focus(); return; }
       var name = n.value.trim() || u.value.trim();
-      if (item) {
-        item.name = name; item.url = url; item.note = t.value.trim();
-        if (img) item.img = img; else delete item.img;
-      } else {
-        var it = { id: newId(), name: name, url: url, note: t.value.trim() };
-        if (img) it.img = img;
-        state[list].push(it);
-      }
+      if (item) { item.name = name; item.url = url; item.note = t.value.trim(); if (img) item.img = img; else delete item.img; }
+      else { var it = { id: newId(), name: name, url: url, note: t.value.trim() }; if (img) it.img = img; state[list].push(it); }
       editing = null; save(); render();
     }
     c.onclick = cancel; s.onclick = submit;
@@ -339,13 +265,11 @@
       if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); submit(); }
       else if (e.key === "Escape") cancel();
     });
-    f.appendChild(err);
-    b.appendChild(c); b.appendChild(s); f.appendChild(b);
+    f.appendChild(err); b.appendChild(c); b.appendChild(s); f.appendChild(b);
     setTimeout(function () { n.focus(); }, 0);
     return f;
   }
 
-  /* ---------- row + drag ---------- */
   function row(list, item) {
     var r = el("div", "row"); r.dataset.id = item.id;
     var grip = el("div", "grip", "⋮⋮"); grip.title = "Drag to reorder";
@@ -354,10 +278,8 @@
     a.appendChild(el("b", null, item.name));
     a.appendChild(el("small", null, item.note || item.url.replace(/^https?:\/\//, "").replace(/^mailto:/, "")));
     a.addEventListener("click", function (e) { if (suppressClick) e.preventDefault(); });
-    var acts = el("div", "acts");
-    var ed = el("button", null, "Edit");
+    var acts = el("div", "acts"), ed = el("button", null, "Edit"), del = el("button", "danger", "Delete");
     ed.onclick = function () { editing = { list: list, id: item.id }; render(); };
-    var del = el("button", "danger", "Delete");
     del.onclick = function () {
       var idx = find(list, item.id); if (idx < 0) return;
       var removed = state[list].splice(idx, 1)[0];
@@ -371,7 +293,7 @@
 
     r.addEventListener("pointerdown", function (e) {
       if (e.button !== 0 || e.target.closest("button")) return;
-      if (e.pointerType !== "mouse" && !e.target.closest(".grip")) return;   // touch: grip only, so scrolling still works
+      if (e.pointerType !== "mouse" && !e.target.closest(".grip")) return;
       var sx = e.clientX, sy = e.clientY, started = false, rows = [], target = null, after = false;
       function mark() {
         rows.forEach(function (x) { x.classList.remove("over-top", "over-bottom"); });
@@ -383,8 +305,7 @@
           started = true; r.classList.add("dragging");
           rows = [].slice.call(r.parentNode.querySelectorAll(".row")).filter(function (x) { return x !== r; });
         }
-        ev.preventDefault();
-        target = null;
+        ev.preventDefault(); target = null;
         if (!rows.length) return;
         var first = rows[0].getBoundingClientRect(), last = rows[rows.length - 1].getBoundingClientRect();
         if (ev.clientY < first.top) { target = rows[0]; after = false; }
@@ -415,14 +336,9 @@
     return r;
   }
 
-  /* ---------- render ---------- */
-  function matches(item) {
-    if (!filter) return true;
-    return (item.name + " " + item.note + " " + item.url).toLowerCase().indexOf(filter) >= 0;
-  }
+  function matches(item) { return !filter || (item.name + " " + item.note + " " + item.url).toLowerCase().indexOf(filter) >= 0; }
   function renderList(list) {
-    var box = document.getElementById(list); box.innerHTML = "";
-    var shown = 0;
+    var box = document.getElementById(list); box.innerHTML = ""; var shown = 0;
     state[list].forEach(function (item) {
       if (editing && editing.list === list && editing.id === item.id) { box.appendChild(form(list, item)); shown++; }
       else if (matches(item)) { box.appendChild(row(list, item)); shown++; }
@@ -438,7 +354,6 @@
   }
   function render() { renderList("emails"); renderList("drives"); }
 
-  /* ---------- header: greeting, clock ---------- */
   function tick() {
     var d = new Date(), h = d.getHours();
     var g = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night";
@@ -449,7 +364,7 @@
   }
   tick(); setInterval(tick, 30000);
 
-  /* ---------- themes ---------- */
+  /* themes: one button, dock-style popup */
   var tbox = document.getElementById("themes");
   function setTheme(id, persist) {
     document.documentElement.setAttribute("data-theme", id);
@@ -464,21 +379,40 @@
   });
   setTheme(document.documentElement.getAttribute("data-theme"), false);
 
-  /* ---------- search ---------- */
+  var tbtn = document.getElementById("themebtn");
+  function openThemes(o) {
+    tbox.hidden = !o; tbtn.setAttribute("aria-expanded", o ? "true" : "false");
+    if (!o) dock(null);
+  }
+  function dock(x) {
+    [].forEach.call(tbox.children, function (b) {
+      var s = 1;
+      if (x != null) {
+        var r = b.getBoundingClientRect();
+        s = 1 + 0.9 * Math.max(0, 1 - Math.abs(x - (r.left + r.width / 2)) / 80);
+      }
+      b.style.transform = s === 1 ? "" : "scale(" + s.toFixed(3) + ")";
+    });
+  }
+  tbox.addEventListener("mousemove", function (e) { dock(e.clientX); });
+  tbox.addEventListener("mouseleave", function () { dock(null); });
+  tbtn.onclick = function (e) { e.stopPropagation(); openThemes(tbox.hidden); };
+  document.addEventListener("click", function (e) { if (!tbox.hidden && !tbox.contains(e.target)) openThemes(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !tbox.hidden) openThemes(false); });
+
+  /* search */
   var q = document.getElementById("q");
   q.addEventListener("input", function () { filter = q.value.trim().toLowerCase(); render(); });
   q.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") {
-      var first = document.querySelector(".row .main");
-      if (first) window.open(first.href, "_blank", "noopener");
-    } else if (e.key === "Escape") { q.value = ""; filter = ""; render(); q.blur(); }
+    if (e.key === "Enter") { var first = document.querySelector(".row .main"); if (first) window.open(first.href, "_blank", "noopener"); }
+    else if (e.key === "Escape") { q.value = ""; filter = ""; render(); q.blur(); }
   });
   document.addEventListener("keydown", function (e) {
     var tag = (e.target.tagName || "").toLowerCase();
     if (e.key === "/" && tag !== "input" && tag !== "textarea") { e.preventDefault(); q.focus(); }
   });
 
-  /* ---------- export / import ---------- */
+  /* export / import */
   document.getElementById("export").onclick = function () {
     try {
       var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
@@ -496,11 +430,9 @@
     var f = file.files && file.files[0]; if (!f) return;
     var rd = new FileReader();
     rd.onload = function () {
-      var s = null;
-      try { s = clean(JSON.parse(rd.result)); } catch (e) {}
+      var s = null; try { s = clean(JSON.parse(rd.result)); } catch (e) {}
       if (!s) { toast("Import failed: not a Captain dashboard file."); return; }
-      var before = state;
-      state = s; editing = null; save(); render();
+      var before = state; state = s; editing = null; save(); render();
       toast("Imported " + (s.emails.length + s.drives.length) + " items.", "Undo", function () { state = before; save(); render(); });
     };
     rd.readAsText(f);
