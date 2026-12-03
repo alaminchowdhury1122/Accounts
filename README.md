@@ -1,33 +1,19 @@
-PROJECT NOTES
+PROJECT NOTE
+ Version:  v4
 
-What I am trying to make:
-    A web page from where I can go to any of my emails or any of my drives,
-    all in one place. Emails in one column, drives in another column.
-    My accounts: university edu mail, Proton Mail, Gmail, several Google
-    Drives (one per account), Proton Drive, Mega and Terabox. I use Brave.
+  New in this version:
 
-  What I first asked for:
-    Something like a file manager, where I can see all my mails and drives
-    together, like partitions in the Linux file manager.
+    1. Eight themes (click a colour dot at the top): Aurora, Midnight, Sunset,
+       Forest, Graphite (dark) and Rose, Frost, Mint (light). Remembered.
 
-  What Claude explained:
-    A normal web page cannot log in to Proton, Mega or Terabox and read my
-    files. So this page is a launcher: each row opens that service in a new tab.
-    For real file access on Kubuntu: rclone mounts drives as folders in Dolphin,
-    and Thunderbird can show many mail accounts in one window. RcloneView is a
-    GUI for rclone, but its RAM needs felt too much for me, so I will explore
-    that part on my own.
+    2. Glass look: frosted translucent panels over soft colour glow.
 
-  What I did not like in version 1:
-    It looked too normal.
+    3. Custom icon image for every row: Edit > Choose image. Pictures are
+       cropped to a square and shrunk to 96px, then saved in this browser.
+       No image = coloured letter badge, as before.
+       
+    4. Export / Import now carries the icons too.
 
-  What I want in this version:
-    1. Every row has Edit and Delete.
-    2. Press and drag a row to move it up or down (same for drives).
-    3. Add any link or any email, like a pinned tab in Brave or Chrome.
-    4. A more special look.
-    5. Changes are saved in this browser (localStorage), so they stay after
-       I close the page. They do not sync to other browsers or devices.
-
-  Ideas for later:
-    Export and import my list as a file, groups or folders, search box.
+  Kept from v3: search ( / ), drag to reorder (mouse, or grip on touch),
+  Undo after delete, Export / Import, safe links only.
+  Saved in this browser only (localStorage, same key, old list stays).
