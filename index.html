@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<!--
+  PROJECT NOTES (written from my conversation with Claude)
+
+  What I am trying to make:
+    A web page from where I can go to any of my emails or any of my drives,
+    all in one place. Emails in one column, drives in another column.
+    My accounts: university edu mail, Proton Mail, Gmail, several Google
+    Drives (one per account), Proton Drive, Mega and Terabox. I use Brave.
+
+  What I first asked for:
+    Something like a file manager, where I can see all my mails and drives
+    together, like partitions in the Linux file manager.
+
+  What Claude explained:
+    A normal web page cannot log in to Proton, Mega or Terabox and read my
+    files. So this page is a launcher: each row opens that service in a new tab.
+    For real file access on Kubuntu: rclone mounts drives as folders in Dolphin,
+    and Thunderbird can show many mail accounts in one window. RcloneView is a
+    GUI for rclone, but its RAM needs felt too much for me, so I will explore
+    that part on my own.
+
+  What I did not like in version 1:
+    It looked too normal.
+
+  What I want in this version:
+    1. Every row has Edit and Delete.
+    2. Press and drag a row to move it up or down (same for drives).
+    3. Add any link or any email, like a pinned tab in Brave or Chrome.
+    4. A more special look.
+    5. Changes are saved in this browser (localStorage), so they stay after
+       I close the page. They do not sync to other browsers or devices.
+
+  Ideas for later:
+    Export and import my list as a file, groups or folders, search box.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Captain’s Mail and Drive Dashboard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #e9edf5; --panel: #f7f9fd; --ink: #151b2e; --muted: #5f6a85;
+    --line: #c9d1e3; --accent: #2447d6; --accent-ink: #ffffff; --hover: #e2e8fa; --danger: #b3261e;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0a0f1d; --panel: #121a2e; --ink: #e8ecf8; --muted: #8e9ab8;
+      --line: #25304d; --accent: #ffb454; --accent-ink: #1a1203; --hover: #1b2540; --danger: #ff8a80;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0f1d; --panel: #121a2e; --ink: #e8ecf8; --muted: #8e9ab8;
+    --line: #25304d; --accent: #ffb454; --accent-ink: #1a1203; --hover: #1b2540; --danger: #ff8a80;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+    padding: 32px 16px 48px;
+  }
+  header { max-width: 980px; margin: 0 auto 28px; }
+  h1 {
+    margin: 0; font-family: "Iowan Old Style", Georgia, "Times New Roman", serif;
+    font-size: clamp(2rem, 6vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05;
+  }
+  header p { margin: 10px 0 0; color: var(--muted); max-width: 52ch; }
+  .grid { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 16px 16px; }
+  section h2 {
+    margin: 0 0 14px 6px; font-family: "Iowan Old Style", Georgia, serif;
+    font-size: 1.5rem; font-weight: 700; display: flex; align-items: baseline; gap: 10px;
+  }
+  section h2 span { font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+  .row {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    padding: 10px 10px 10px 12px; margin-bottom: 8px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+    cursor: grab;
+  }
+  .row:hover, .row:focus-within { background: var(--hover); }
+  .row.dragging { opacity: 0.35; }
+  .row.over-top { box-shadow: 0 -3px 0 0 var(--accent); }
+  .row.over-bottom { box-shadow: 0 3px 0 0 var(--accent); }
+  .badge {
+    flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-size: 1.05rem; text-shadow: 0 1px 1px rgba(0,0,0,.25);
+  }
+  .main { flex: 1; min-width: 0; color: inherit; text-decoration: none; display: block; }
+  .main b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .acts { flex: none; display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+  .row:hover .acts, .row:focus-within .acts { opacity: 1; }
+  @media (hover: none) { .acts { opacity: 1; } }
+  button {
+    font: inherit; font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  }
+  button:hover { border-color: var(--accent); }
+  button.danger { color: var(--danger); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .add { width: 100%; margin-top: 4px; padding: 10px; border-style: dashed; color: var(--muted); }
+  .form { border: 1px solid var(--accent); border-radius: 12px; padding: 12px; margin-bottom: 8px; display: grid; gap: 8px; }
+  .form label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+  .form input {
+    font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); width: 100%;
+  }
+  .form .btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .empty { color: var(--muted); padding: 10px 6px; }
+  footer { max-width: 980px; margin: 22px auto 0; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Captain’s Dashboard</h1>
+  <p>Every mail and every drive, one tap away. Drag a row to reorder it, or add any link like a pinned tab.</p>
+</header>
+<main class="grid">
+  <section><h2>Email <span id="n-emails"></span></h2><div id="emails"></div></section>
+  <section><h2>Drive <span id="n-drives"></span></h2><div id="drives"></div></section>
+</main>
+<footer>Changes are saved in this browser only.</footer>
+
+<script>
+  var KEY = "captain-dashboard-v2";
+  var defaults = {
+    emails: [
+      { id: "e1", name: "Edu Mail", note: "University", url: "https://mail.google.com/" },
+      { id: "e2", name: "Gmail", note: "Personal", url: "https://mail.google.com/" },
+      { id: "e3", name: "Proton Mail", note: "Private", url: "https://mail.proton.me/" }
+    ],
+    drives: [
+      { id: "d1", name: "Google Drive", note: "University account", url: "https://drive.google.com/" },
+      { id: "d2", name: "Google Drive", note: "Personal account", url: "https://drive.google.com/" },
+      { id: "d3", name: "Proton Drive", note: "Private files", url: "https://drive.proton.me/" },
+      { id: "d4", name: "Mega", note: "Cloud storage", url: "https://mega.nz/" },
+      { id: "d5", name: "Terabox", note: "Cloud storage", url: "https://www.terabox.com/" }
+    ]
+  };
+  var state = load();
+  var editing = null;      // { list, id } ; id null means adding
+  var confirming = null;   // id of row waiting for a second click on Delete
+  var drag = null;         // { list, id }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var s = JSON.parse(raw); if (s && s.emails && s.drives) return s; }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaults));
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function normalize(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "mailto:" + v;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
+    return v;
+  }
+  function newId() { return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function form(list, item) {
+    var f = el("div", "form");
+    function field(label, value, ph) {
+      var l = el("label", null, label), i = el("input"); i.value = value || ""; i.placeholder = ph || "";
+      l.appendChild(i); f.appendChild(l); return i;
+    }
+    var n = field("Name", item && item.name, "Work Gmail");
+    var u = field("Link or email address", item && item.url, "mail.google.com or name@example.com");
+    var t = field("Note (optional)", item && item.note, "Used for clients");
+    var b = el("div", "btns");
+    var c = el("button", null, "Cancel"), s = el("button", "primary", "Save");
+    c.onclick = function () { editing = null; render(); };
+    s.onclick = function () {
+      var url = normalize(u.value), name = n.value.trim() || u.value.trim();
+      if (!url) { u.focus(); return; }
+      if (item) { item.name = name; item.url = url; item.note = t.value.trim(); }
+      else state[list].push({ id: newId(), name: name, url: url, note: t.value.trim() });
+      editing = null; save(); render();
+    };
+    b.appendChild(c); b.appendChild(s); f.appendChild(b);
+    setTimeout(function () { n.focus(); }, 0);
+    return f;
+  }
+
+  function row(list, item) {
+    var r = el("div", "row"); r.draggable = true; r.dataset.id = item.id;
+    var bd = el("div", "badge", (item.name || "?").charAt(0).toUpperCase());
+    bd.style.background = "hsl(" + hue(item.name || "") + " 55% 42%)";
+    var a = el("a", "main"); a.href = item.url; a.target = "_blank"; a.rel = "noopener"; a.draggable = false;
+    a.appendChild(el("b", null, item.name)); a.appendChild(el("small", null, item.note || item.url.replace(/^https?:\/\//, "")));
+    var acts = el("div", "acts");
+    var ed = el("button", null, "Edit");
+    ed.onclick = function () { editing = { list: list, id: item.id }; confirming = null; render(); };
+    var del = el("button", "danger", confirming === item.id ? "Delete?" : "Delete");
+    del.onclick = function () {
+      if (confirming === item.id) {
+        state[list] = state[list].filter(function (x) { return x.id !== item.id; });
+        confirming = null; save();
+      } else confirming = item.id;
+      render();
+    };
+    acts.appendChild(ed); acts.appendChild(del);
+    r.appendChild(bd); r.appendChild(a); r.appendChild(acts);
+
+    r.addEventListener("dragstart", function (e) {
+      drag = { list: list, id: item.id }; r.classList.add("dragging");
+      try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", item.id); } catch (x) {}
+    });
+    r.addEventListener("dragend", function () { drag = null; render(); });
+    r.addEventListener("dragover", function (e) {
+      if (!drag || drag.list !== list) return;
+      e.preventDefault();
+      var box = r.getBoundingClientRect(), after = e.clientY > box.top + box.height / 2;
+      r.classList.toggle("over-top", !after); r.classList.toggle("over-bottom", after);
+    });
+    r.addEventListener("dragleave", function () { r.classList.remove("over-top", "over-bottom"); });
+    r.addEventListener("drop", function (e) {
+      if (!drag || drag.list !== list) return;
+      e.preventDefault();
+      var box = r.getBoundingClientRect(), after = e.clientY > box.top + box.height / 2;
+      var arr = state[list], from = arr.findIndex(function (x) { return x.id === drag.id; });
+      var moved = arr.splice(from, 1)[0];
+      var to = arr.findIndex(function (x) { return x.id === item.id; });
+      arr.splice(after ? to + 1 : to, 0, moved);
+      drag = null; save(); render();
+    });
+    return r;
+  }
+
+  function renderList(list) {
+    var box = document.getElementById(list); box.innerHTML = "";
+    state[list].forEach(function (item) {
+      if (editing && editing.list === list && editing.id === item.id) box.appendChild(form(list, item));
+      else box.appendChild(row(list, item));
+    });
+    if (editing && editing.list === list && editing.id === null) box.appendChild(form(list, null));
+    else {
+      if (!state[list].length) box.appendChild(el("div", "empty", "Nothing here yet."));
+      var add = el("button", "add", list === "emails" ? "+ Add email or link" : "+ Add drive or link");
+      add.onclick = function () { editing = { list: list, id: null }; confirming = null; render(); };
+      box.appendChild(add);
+    }
+    document.getElementById("n-" + list).textContent = state[list].length;
+  }
+  function render() { renderList("emails"); renderList("drives"); }
+  render();
+</script>
+</body>
+</html>
