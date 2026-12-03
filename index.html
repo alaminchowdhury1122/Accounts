@@ -103,7 +103,12 @@
   .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 28px rgba(0,0,0,.35); z-index: 40; max-width: 92vw; }
   .toast button { background: transparent; color: inherit; border-color: currentColor; }
   .toast[hidden] { display: none; }
-  @media (prefers-reduced-motion: reduce) { .acts, .sw { transition: none; } }
+  html[data-pop="on"] .row, html[data-pop="on"] button:not(.sw), html[data-pop="on"] .search, html[data-pop="on"] section { transition: transform .16s ease-out, box-shadow .16s ease-out, background .12s; }
+  html[data-pop="on"] .row:not(.dragging):hover { transform: translateY(-4px) scale(1.025); box-shadow: 0 14px 30px rgba(0,0,0,.28); z-index: 2; }
+  html[data-pop="on"] button:not(.sw):hover { transform: translateY(-3px) scale(1.07); box-shadow: 0 8px 18px rgba(0,0,0,.25); }
+  html[data-pop="on"] .search:hover, html[data-pop="on"] .search:focus { transform: translateY(-2px) scale(1.01); }
+  html[data-pop="on"] section:hover { transform: translateY(-3px); }
+  @media (prefers-reduced-motion: reduce) { .acts, .sw { transition: none; } html[data-pop="on"] * { transition: none !important; transform: none !important; } }
 </style>
 </head>
 <body>
@@ -119,6 +124,7 @@
       <button id="themebtn" aria-haspopup="true" aria-expanded="false">🎨 Theme</button>
       <div class="themes" id="themes" role="group" aria-label="Theme" hidden></div>
     </div>
+    <button id="popbtn" aria-pressed="true">✨ Pop: On</button>
     <button id="export">Export</button>
     <button id="import">Import</button>
     <input type="file" id="file" accept="application/json,.json" hidden>
@@ -399,6 +405,18 @@
   tbtn.onclick = function (e) { e.stopPropagation(); openThemes(tbox.hidden); };
   document.addEventListener("click", function (e) { if (!tbox.hidden && !tbox.contains(e.target)) openThemes(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !tbox.hidden) openThemes(false); });
+
+  /* hover pop effect: optional, remembered */
+  var pbtn = document.getElementById("popbtn");
+  function setPop(on, persist) {
+    document.documentElement.setAttribute("data-pop", on ? "on" : "off");
+    pbtn.textContent = on ? "✨ Pop: On" : "✨ Pop: Off";
+    pbtn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (persist) { try { localStorage.setItem("captain-pop", on ? "on" : "off"); } catch (e) {} }
+  }
+  var popSaved = null; try { popSaved = localStorage.getItem("captain-pop"); } catch (e) {}
+  setPop(popSaved !== "off", false);
+  pbtn.onclick = function () { setPop(document.documentElement.getAttribute("data-pop") !== "on", true); };
 
   /* search */
   var q = document.getElementById("q");
